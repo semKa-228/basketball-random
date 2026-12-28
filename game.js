@@ -619,6 +619,27 @@ function update() {
                 ball.vx *= fieldType.friction;
             }
 
+                if (currentGame === 'basket') {
+        ball = {
+            x: width / 2,
+            y: height * 0.22,
+            vx: (Math.random() - 0.5) * 4,
+            vy: 0,
+            r: roundModifier.ballSize,
+            rotation: 0,
+            owner: null
+        };
+        const hoopY = height * roundModifier.hoopHeight;
+        const r = roundModifier.hoopRadius;
+        const boardTop = 35; // Щит тянется почти до самого верха карты
+        const boardH = (hoopY + r * 0.55) - boardTop;
+        hoops = new Array(
+            { x: 35 + r, y: hoopY, r: r, boardX: 25, boardTop: boardTop, boardH: boardH, team: 2 },
+            { x: width - 35 - r, y: hoopY, r: r, boardX: width - 35, boardTop: boardTop, boardH: boardH, team: 1 }
+        );
+    }
+
+            
             // Проверка аута: только если мяч перелетел за лицевую линию щита выше его верхнего края
             const leftHoop = hoops.at(0);
             const rightHoop = hoops.at(1);
