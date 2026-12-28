@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Random Arena: Баскетбол, Бокс и Футбол</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            background-color: #0d1321;
+            color: #fff;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, rgba(29, 45, 68, 0.92) 0%, rgba(13, 19, 33, 0.97) 100%);
+            backdrop-filter: blur(6px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            padding: 20px;
+            text-align: center;
+        }
+        .hidden {
+            display: none !important;
+        }
+        h1 {
+            font-size: 2.6rem;
+            margin-bottom: 8px;
+            background: linear-gradient(90deg, #ff9f1c, #ffbf69, #ff9f1c);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            filter: drop-shadow(0 4px 12px rgba(255, 159, 28, 0.45));
+        }
+        h2 {
+            font-size: 1.2rem;
+            margin-bottom: 24px;
+            color: #a8dadc;
+            font-weight: 500;
+        }
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            width: 100%;
+            max-width: 340px;
+        }
+        button {
+            padding: 16px 24px;
+            font-size: 1.15rem;
+            font-weight: 800;
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: transform 0.08s, filter 0.15s;
+            color: #fff;
+            background: linear-gradient(180deg, #ff9f1c 0%, #e07a00 100%);
+            box-shadow: 0 6px 0 #9e5600, 0 10px 20px rgba(0,0,0,0.4);
+            text-shadow: 0 1px 2px rgba(0,0,0,0.4);
+        }
+        button:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #9e5600, 0 4px 10px rgba(0,0,0,0.4);
+        }
+        button.blue {
+            background: linear-gradient(180deg, #2ec4b6 0%, #1d9a8e 100%);
+            box-shadow: 0 6px 0 #136860, 0 10px 20px rgba(0,0,0,0.4);
+        }
+        button.blue:active {
+            box-shadow: 0 2px 0 #136860;
+        }
+        button.red {
+            background: linear-gradient(180deg, #e71d36 0%, #b81428 100%);
+            box-shadow: 0 6px 0 #7a0c19, 0 10px 20px rgba(0,0,0,0.4);
+        }
+        button.red:active {
+            box-shadow: 0 2px 0 #7a0c19;
+        }
+        button.green {
+            background: linear-gradient(180deg, #43aa8b 0%, #2d8268 100%);
+            box-shadow: 0 6px 0 #1c5443, 0 10px 20px rgba(0,0,0,0.4);
+        }
+        button.green:active {
+            box-shadow: 0 2px 0 #1c5443;
+        }
+        button.gray {
+            background: linear-gradient(180deg, #5c677d 0%, #434c5e 100%);
+            box-shadow: 0 6px 0 #2b313d;
+            margin-top: 8px;
+        }
+        #hud {
+            position: absolute;
+            top: 16px;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 24px;
+            z-index: 5;
+            pointer-events: none;
+        }
+        .score-box {
+            font-size: 2.2rem;
+            font-weight: 900;
+            background: rgba(13, 19, 33, 0.75);
+            border: 2px solid rgba(255,255,255,0.15);
+            padding: 6px 24px;
+            border-radius: 14px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+        }
+        #p1-score { color: #2ec4b6; text-shadow: 0 0 12px rgba(46, 196, 182, 0.6); }
+        #p2-score { color: #ff4d6d; text-shadow: 0 0 12px rgba(231, 29, 54, 0.6); }
+        #banners {
+            position: absolute;
+            top: 76px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            z-index: 5;
+            pointer-events: none;
+        }
+        .banner-pill {
+            background: rgba(0, 0, 0, 0.65);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 4px 16px;
+            border-radius: 20px;
+            font-size: 1.05rem;
+            font-weight: bold;
+            color: #ffbf69;
+            text-shadow: 0 2px 4px #000;
+        }
+        #field-banner {
+            color: #90e0ef;
+            font-size: 0.95rem;
+        }
+        #menu-btn {
+            pointer-events: auto;
+            padding: 10px 18px;
+            font-size: 1rem;
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+        #touch-zones {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            z-index: 2;
+        }
+        .touch-zone {
+            flex: 1;
+            height: 100%;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding-bottom: 16px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            letter-spacing: 0.5px;
+            color: rgba(255,255,255,0.32);
+            text-align: center;
+            padding-left: 10px;
+            padding-right: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="touch-zones" class="hidden">
+        <div class="touch-zone" id="zone-left">ТАП: ПРЫЖОК • СВАЙП НАЗАД: ОТСКОК</div>
+        <div class="touch-zone" id="zone-right">ТАП: ПРЫЖОК • СВАЙП НАЗАД: ОТСКОК</div>
+    </div>
+
+    <div id="hud" class="hidden">
+        <div class="score-box" id="p1-score">0</div>
+        <button id="menu-btn" onclick="showMainMenu()">Меню</button>
+        <div class="score-box" id="p2-score">0</div>
+    </div>
+    <div id="banners" class="hidden">
+        <div class="banner-pill" id="modifier-banner"></div>
+        <div class="banner-pill" id="field-banner"></div>
+    </div>
+
+    <!-- Главное меню -->
+    <div id="main-menu" class="screen">
+        <h1>RANDOM ARENA</h1>
+        <h2>Тап — прыжок и удар • Свайп назад (или в нижний угол) — отскок назад</h2>
+        <div class="btn-group">
+            <button onclick="selectGame('basket')">🏀 БАСКЕТБОЛ РАНДОМ</button>
+            <button class="red" onclick="selectGame('box')">🥊 БОКС РАНДОМ</button>
+            <button class="green" onclick="selectGame('soccer')">⚽ ФУТБОЛ РАНДОМ</button>
+        </div>
+    </div>
+
+    <!-- Меню выбора режимов -->
+    <div id="mode-menu" class="screen hidden">
+        <h1 id="selected-game-title">РЕЖИМЫ</h1>
+        <div class="btn-group" id="mode-buttons"></div>
+        <button class="gray" onclick="showMainMenu()">Назад</button>
+    </div>
+
+    <!-- Экран конца игры -->
+    <div id="gameover-menu" class="screen hidden">
+        <h1 id="winner-text">ПОБЕДА!</h1>
+        <div class="btn-group">
+            <button onclick="restartMatch()">Играть снова</button>
+            <button class="gray" onclick="showMainMenu()">В главное меню</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+let width, height;
+function resize() {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// Состояние игры
+let currentGame = ''; // 'basket', 'box', 'soccer'
+let currentMode = ''; // '1p', '2p', 'crazy', 'onehit', 'golden'
+let gameActive = false;
+let p1Score = 0;
+let p2Score = 0;
+let winScore = 5;
+
+// Физика и объекты
+let gravity = 0.5;
+let players = [];
+let ball = null;
+let hoops = [];
+let goals = [];
+let particles = [];
+let snowflakes = [];
+let roundModifier = {};
+let roundField = {};
+let aiTimer = 0;
+let ballAngle = 0;
+
+// Типы полей для всех игр (меняются каждый раунд)
+const fieldTypes = [
+    {
+        id: 'classic',
+        name: 'Стандартная арена',
+        friction: 0.80,
+        bounceMult: 1.0,
+        jumpMult: 1.0,
+        skyTop: '#1d2d44',
+        skyBot: '#0d1321',
+        floorTop: '#d9822b',
+        floorBot: '#9c5614'
+    },
+    {
+        id: 'ice',
+        name: '❄️ Скользкий лёд (Сильное скольжение)',
+        friction: 0.975,
+        bounceMult: 1.05,
+        jumpMult: 0.95,
+        skyTop: '#1b4965',
+        skyBot: '#0b2536',
+        floorTop: '#caf0f8',
+        floorBot: '#90e0ef'
+    },
+    {
+        id: 'trampoline',
+        name: '🟣 Батутное поле (Высокий отскок)',
+        friction: 0.82,
+        bounceMult: 1.45,
+        jumpMult: 1.35,
+        skyTop: '#3c096c',
+        skyBot: '#10002b',
+        floorTop: '#9d4edd',
+        floorBot: '#5a189a'
+    },
+    {
+        id: 'mud',
+        name: '🟤 Вязкая грязь (Нет скольжения)',
+        friction: 0.55,
+        bounceMult: 0.65,
+        jumpMult: 0.85,
+        skyTop: '#3d2c2e',
+        skyBot: '#1a1112',
+        floorTop: '#6f4e37',
+        floorBot: '#3e2723'
+    },
+    {
+        id: 'space',
+        name: '🌌 Космическая станция (Лёгкость)',
+        friction: 0.88,
+        bounceMult: 1.15,
+        jumpMult: 1.15,
+        skyTop: '#090a0f',
+        skyBot: '#1b2735',
+        floorTop: '#4a5759',
+        floorBot: '#2b3334'
+    }
+];
+
+function createParticles(x, y, color, count = 14) {
+    for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 2 + Math.random() * 6;
+        particles.push({
+            x, y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 2,
+            life: 1.0,
+            color,
+            size: 3 + Math.random() * 5
+        });
+    }
+}
+
+function showMainMenu() {
+    gameActive = false;
+    document.getElementById('main-menu').classList.remove('hidden');
+    document.getElementById('mode-menu').classList.add('hidden');
+    document.getElementById('gameover-menu').classList.add('hidden');
+    document.getElementById('hud').classList.add('hidden');
+    document.getElementById('touch-zones').classList.add('hidden');
+    document.getElementById('banners').classList.add('hidden');
+}
+
+function selectGame(game) {
+    currentGame = game;
+    document.getElementById('main-menu').classList.add('hidden');
+    document.getElementById('mode-menu').classList.remove('hidden');
+    
+    const title = document.getElementById('selected-game-title');
+    const btnContainer = document.getElementById('mode-buttons');
+    btnContainer.innerHTML = '';
+
+    if (game === 'basket') {
+        title.innerText = '🏀 БАСКЕТБОЛ: РЕЖИМ';
+        btnContainer.innerHTML = `
+            <button class="blue" onclick="startGame('1p')">1 Игрок (против Бота)</button>
+            <button onclick="startGame('2p')">2 Игрока (на одном экране)</button>
+            <button class="red" onclick="startGame('crazy')">Безумный Рандом (1P)</button>
+        `;
+    } else if (game === 'box') {
+        title.innerText = '🥊 БОКС: РЕЖИМ';
+        btnContainer.innerHTML = `
+            <button class="blue" onclick="startGame('1p')">Классика (против Бота)</button>
+            <button onclick="startGame('2p')">2 Игрока (на одном экране)</button>
+            <button class="red" onclick="startGame('onehit')">Бой до 1 удара (1P)</button>
+            <button class="red" onclick="startGame('crazy')">Хаос-Бокс (1P)</button>
+        `;
+    } else if (game === 'soccer') {
+        title.innerText = '⚽ ФУТБОЛ: РЕЖИМ';
+        btnContainer.innerHTML = `
+            <button class="blue" onclick="startGame('1p')">Матч против Бота (до 5)</button>
+            <button class="green" onclick="startGame('2p')">2 Игрока (на одном экране)</button>
+            <button class="red" onclick="startGame('golden')">Золотой гол (1P, до 1 гола)</button>
+            <button class="red" onclick="startGame('crazy')">Безумный футбол (1P)</button>
+        `;
+    }
+}
+
+function startGame(mode) {
+    currentMode = mode;
+    p1Score = 0;
+    p2Score = 0;
+    winScore = (mode === 'golden') ? 1 : 5;
+    updateScoreUI();
+
+    document.getElementById('mode-menu').classList.add('hidden');
+    document.getElementById('gameover-menu').classList.add('hidden');
+    document.getElementById('hud').classList.remove('hidden');
+    document.getElementById('touch-zones').classList.remove('hidden');
+    document.getElementById('banners').classList.remove('hidden');
+
+    const zLeft = document.getElementById('zone-left');
+    const zRight = document.getElementById('zone-right');
+    if (currentMode === '2p') {
+        zLeft.innerText = 'ИГРОК 1: ТАП ВПЕРЁД • СВАЙП ВЛЕВО: НАЗАД';
+        zRight.innerText = 'ИГРОК 2: ТАП ВПЕРЁД • СВАЙП ВПРАВО: НАЗАД';
+    } else {
+        zLeft.innerText = 'ТАП — ПРЫЖОК ВПЕРЁД • СВАЙП НАЗАД (или левый край) — ОТСКОК НАЗАД';
+        zRight.innerText = '';
+    }
+
+    initRound();
+    gameActive = true;
+    requestAnimationFrame(gameLoop);
+}
+
+function restartMatch() {
+    startGame(currentMode);
+}
+
+function generateModifiers() {
+    // Если мяч большой (ballSize: 36), то и кольца тоже большие (hoopScale: 1.75)
+    const basketMods = [
+        { name: 'Обычный раунд', grav: 0.48, ballSize: 18, hoopHeight: 0.58, armLen: 48, hoopScale: 1.0 },
+        { name: 'Низкая гравитация (Луна)', grav: 0.23, ballSize: 18, hoopHeight: 0.58, armLen: 48, hoopScale: 1.0 },
+        { name: 'Огромный мяч и огромные кольца!', grav: 0.48, ballSize: 36, hoopHeight: 0.58, armLen: 48, hoopScale: 1.75 },
+        { name: 'Длинные руки!', grav: 0.48, ballSize: 18, hoopHeight: 0.58, armLen: 82, hoopScale: 1.0 },
+        { name: 'Совсем низкие кольца!', grav: 0.50, ballSize: 18, hoopHeight: 0.65, armLen: 48, hoopScale: 1.15 }
+    ];
+
+    const boxMods = [
+        { name: 'Классический раунд', grav: 0.54, armLen: 56, punchPower: 15, bigHead: false },
+        { name: 'Длинные руки!', grav: 0.54, armLen: 96, punchPower: 16, bigHead: false },
+        { name: 'Большие головы!', grav: 0.54, armLen: 56, punchPower: 15, bigHead: true },
+        { name: 'Невесомость!', grav: 0.25, armLen: 62, punchPower: 18, bigHead: false },
+        { name: 'Супер-удар!', grav: 0.54, armLen: 56, punchPower: 30, bigHead: false }
+    ];
+
+    const soccerMods = [
+        { name: 'Классический матч', grav: 0.50, ballSize: 20, ballBounce: 0.80, goalHeight: 135, bigHead: false },
+        { name: 'Пляжный мяч и большие ворота!', grav: 0.40, ballSize: 40, ballBounce: 0.90, goalHeight: 205, bigHead: false },
+        { name: 'Огромные ворота!', grav: 0.50, ballSize: 20, ballBounce: 0.80, goalHeight: 215, bigHead: false },
+        { name: 'Головастики!', grav: 0.50, ballSize: 20, ballBounce: 0.85, goalHeight: 135, bigHead: true },
+        { name: 'Лунный футбол', grav: 0.24, ballSize: 22, ballBounce: 0.88, goalHeight: 145, bigHead: false }
+    ];
+
+    let list = currentGame === 'basket' ? basketMods : (currentGame === 'box' ? boxMods : soccerMods);
+    if (currentMode === 'crazy') {
+        roundModifier = list[Math.floor(Math.random() * (list.length - 1)) + 1];
+    } else {
+        roundModifier = list[Math.floor(Math.random() * list.length)];
+    }
+
+    // Случайный выбор типа поля каждый раунд во всех играх
+    roundField = fieldTypes[Math.floor(Math.random() * fieldTypes.length)];
+    if (roundField.id === 'classic') {
+        if (currentGame === 'basket') {
+            roundField = { ...roundField, name: '🏀 Паркет арены', floorTop: '#e09f3e', floorBot: '#9e5a14' };
+        } else if (currentGame === 'box') {
+            roundField = { ...roundField, name: '🥊 Классический ринг', floorTop: '#4a4e69', floorBot: '#22223b' };
+        } else {
+            roundField = { ...roundField, name: '⚽ Зелёный газон', floorTop: '#40916c', floorBot: '#1b4332' };
+        }
+    }
+
+    snowflakes = [];
+    if (roundField.id === 'ice') {
+        for (let i = 0; i < 45; i++) {
+            snowflakes.push({
+                x: Math.random() * width,
+                y: Math.random() * height,
+                r: 1.5 + Math.random() * 2.5,
+                vy: 0.8 + Math.random() * 1.5
+            });
+        }
+    }
+
+    gravity = roundField.id === 'space' ? roundModifier.grav * 0.65 : roundModifier.grav;
+    document.getElementById('modifier-banner').innerText = '🎲 ' + roundModifier.name;
+    document.getElementById('field-banner').innerText = 'Поле: ' + roundField.name;
+}
+
+function initRound() {
+    generateModifiers();
+    const floorY = height - 65;
+    particles = [];
+
+    players = [
+        {
+            id: 1,
+            x: width * 0.28,
+            y: floorY - 40,
+            vx: 0,
+            vy: 0,
+            angle: 0,
+            vAngle: 0,
+            color: '#2ec4b6',
+            darkColor: '#1a756c',
+            armAngle: -0.5,
+            legAngle: 0,
+            isAction: false,
+            hp: currentMode === 'onehit' ? 1 : 100,
+            grounded: true,
+            facing: 1
+        },
+        {
+            id: 2,
+            x: width * 0.72,
+            y: floorY - 40,
+            vx: 0,
+            vy: 0,
+            angle: 0,
+            vAngle: 0,
+            color: '#ff4d6d',
+            darkColor: '#a4133c',
+            armAngle: -0.5,
+            legAngle: 0,
+            isAction: false,
+            hp: currentMode === 'onehit' ? 1 : 100,
+            grounded: true,
+            facing: -1
+        }
+    ];
+
+    hoops = [];
+    goals = [];
+    ball = null;
+
+    if (currentGame === 'basket') {
+        ball = {
+            x: width / 2,
+            y: height * 0.22,
+            vx: (Math.random() - 0.5) * 4,
+            vy: 0,
+            r: roundModifier.ballSize,
+            owner: null
+        };
+        const hoopY = height * roundModifier.hoopHeight;
+        const scale = roundModifier.hoopScale || 1.0;
+        const hoopRadius = 36 * scale;
+        const margin = 45 + hoopRadius;
+        hoops = [
+            { x: margin, y: hoopY, r: hoopRadius, scale: scale, team: 2 },
+            { x: width - margin, y: hoopY, r: hoopRadius, scale: scale, team: 1 }
+        ];
+    } else if (currentGame === 'soccer') {
+        ball = {
+            x: width / 2,
+            y: height * 0.25,
+            vx: (Math.random() - 0.5) * 5,
+            vy: 0,
+            r: roundModifier.ballSize,
+            bounce: roundModifier.ballBounce
+        };
+        const gH = roundModifier.goalHeight;
+        const gW = roundModifier.ballSize > 30 ? 75 : 60;
+        goals = [
+            { x: 0, y: floorY - gH, w: gW, h: gH, team: 2 },
+            { x: width - gW, y: floorY - gH, w: gW, h: gH, team: 1 }
+        ];
+    }
+}
+
+// Действие игрока: direction = 1 (вперёд) или -1 (отталкивание назад)
+function triggerPlayerAction(playerIndex, direction = 1) {
+    if (!gameActive) return;
+    const p = players[playerIndex];
+    const moveDir = p.facing * direction;
+
+    if (p.grounded) {
+        p.vy = (-12.5 - Math.random() * 2.5) * roundField.jumpMult;
+        // При отталкивании назад (direction === -1) игрок отпрыгивает назад
+        const speedBase = direction === -1 ? (4.5 + Math.random() * 3.5) : (2.8 + Math.random() * 3.8);
+        p.vx = moveDir * speedBase;
+        p.vAngle = moveDir * (0.09 + Math.random() * 0.08);
+        p.grounded = false;
+        createParticles(p.x, p.y + 38, direction === -1 ? '#90e0ef' : roundField.floorTop, 8);
+    } else {
+        // В воздухе также можно подтолкнуть себя назад или вперёд
+        p.vx += moveDir * 2.2;
+        p.vAngle += moveDir * 0.07;
+    }
+
+    p.isAction = true;
+    setTimeout(() => { p.isAction = false; }, 260);
+
+    // Бросок в баскетболе
+    if (currentGame === 'basket' && ball && ball.owner === p) {
+        ball.owner = null;
+        const targetHoop = hoops[p.id === 1 ? 1 : 0];
+        const dx = targetHoop.x - p.x;
+        const dy = targetHoop.y - p.y;
+        // Если игрок отпрыгивает назад, бросок получается с отклонением (fadeaway) выше по дуге
+        const arcBoost = direction === -1 ? -11.5 : -9.5;
+        ball.vx = dx * 0.023 + (Math.random() - 0.5) * 1.8;
+        ball.vy = (dy * 0.023) + arcBoost - Math.random() * 2;
+        createParticles(ball.x, ball.y, '#ff9f1c', 10);
+    }
+
+    // Удар ногой в футболе
+    if (currentGame === 'soccer' && ball) {
+        const footX = p.x + p.facing * 28;
+        const footY = p.y + 20;
+        const dist = Math.hypot(ball.x - footX, ball.y - footY);
+        if (dist < ball.r + 48) {
+            ball.vx = p.facing * (13 + Math.random() * 5);
+            ball.vy = -10 - Math.random() * 5;
+            createParticles(ball.x, ball.y, '#ffffff', 12);
+        }
+    }
+}
+
+// Сенсорное управление: тап = вперёд, свайп назад = отталкивание назад
+const activePointers = new Map();
+const touchZones = document.getElementById('touch-zones');
+
+touchZones.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    activePointers.set(e.pointerId, {
+        startX: e.clientX,
+        startY: e.clientY
+    });
+});
+
+touchZones.addEventListener('pointerup', (e) => {
+    e.preventDefault();
+    const startData = activePointers.get(e.pointerId);
+    activePointers.delete(e.pointerId);
+    if (!startData) return;
+
+    const dx = e.clientX - startData.startX;
+    const isSwipe = Math.abs(dx) > 25;
+
+    if (currentMode === '2p') {
+        if (startData.startX < width / 2) {
+            // Игрок 1 (смотрит вправо): свайп влево (dx < -25) = назад
+            const dir = (isSwipe && dx < 0) ? -1 : 1;
+            triggerPlayerAction(0, dir);
+        } else {
+            // Игрок 2 (смотрит влево): свайп вправо (dx > 25) = назад
+            const dir = (isSwipe && dx > 0) ? -1 : 1;
+            triggerPlayerAction(1, dir);
+        }
+    } else {
+        // Одиночный режим (Игрок 1 смотрит вправо):
+        // Свайп влево (dx < -25) ИЛИ касание левых 22% экрана = отскок назад
+        let dir = 1;
+        if (isSwipe && dx < 0) {
+            dir = -1;
+        } else if (!isSwipe && e.clientX < width * 0.22) {
+            dir = -1;
+        }
+        triggerPlayerAction(0, dir);
+    }
+});
+
+touchZones.addEventListener('pointercancel', (e) => {
+    activePointers.delete(e.pointerId);
+});
+
+// Поддержка клавиатуры: W / Space = вперёд, A / S = отскок назад (для P2: ArrowUp и ArrowRight/ArrowDown)
+window.addEventListener('keydown', (e) => {
+    if (e.code === 'KeyW' || e.code === 'Space') triggerPlayerAction(0, 1);
+    if (e.code === 'KeyA' || e.code === 'KeyS') triggerPlayerAction(0, -1);
+
+    if (currentMode === '2p') {
+        if (e.code === 'ArrowUp') triggerPlayerAction(1, 1);
+        if (e.code === 'ArrowRight' || e.code === 'ArrowDown') triggerPlayerAction(1, -1);
+    }
+});
+
+function updateAI() {
+    if (currentMode === '2p') return;
+    aiTimer++;
+    if (aiTimer > 32 + Math.random() * 28) {
+        aiTimer = 0;
+        const ai = players[1];
+        const p1 = players[0];
+        let dir = 1;
+        // Бот тоже иногда отпрыгивает назад, если подошёл слишком близко или мяч за спиной
+        if (ai.x < width * 0.45 || (ball && ball.x > ai.x + 20) || (currentGame === 'box' && Math.abs(ai.x - p1.x) < 75 && Math.random() < 0.45)) {
+            dir = -1;
+        }
+        triggerPlayerAction(1, dir);
+    }
+}
+
+function gameLoop() {
+    if (!gameActive) return;
+    update();
+    draw();
+    requestAnimationFrame(gameLoop);
+}
+
+function update() {
+    updateAI();
+    const floorY = height - 65;
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.vy += 0.2;
+        pt.life -= 0.03;
+        if (pt.life <= 0) particles.splice(i, 1);
+    }
+
+    snowflakes.forEach(s => {
+        s.y += s.vy;
+        s.x += Math.sin(s.y * 0.03) * 0.5;
+        if (s.y > floorY) { s.y = 0; s.x = Math.random() * width; }
+    });
+
+    players.forEach((p, idx) => {
+        p.vy += gravity;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.angle += p.vAngle;
+
+        p.vAngle += -p.angle * 0.05;
+        p.vAngle *= 0.9;
+
+        if (p.y + 40 >= floorY) {
+            p.y = floorY - 40;
+            if (roundField.id === 'trampoline' && p.vy > 4) {
+                p.vy = -p.vy * 0.65;
+                createParticles(p.x, floorY, '#c77dff', 8);
+            } else {
+                p.vy = 0;
+                p.grounded = true;
+            }
+            p.vx *= roundField.friction;
+        }
+
+        if (p.x < 35) { p.x = 35; p.vx *= -0.5; }
+        if (p.x > width - 35) { p.x = width - 35; p.vx *= -0.5; }
+
+        const targetArm = p.isAction ? (currentGame === 'basket' ? -2.2 : 0) : -0.5;
+        p.armAngle += (targetArm - p.armAngle) * 0.3;
+
+        const targetLeg = (currentGame === 'soccer' && p.isAction) ? -1.1 : 0;
+        p.legAngle += (targetLeg - p.legAngle) * 0.35;
+    });
+
+    // Логика БАСКЕТБОЛА
+    if (currentGame === 'basket' && ball) {
+        if (ball.owner) {
+            const p = ball.owner;
+            const handX = p.x + Math.cos(p.angle - Math.PI/2 + p.armAngle * p.facing) * roundModifier.armLen;
+            const handY = p.y - 10 + Math.sin(p.angle - Math.PI/2 + p.armAngle * p.facing) * roundModifier.armLen;
+            ball.x = handX;
+            ball.y = handY;
+            ball.vx = 0;
+            ball.vy = 0;
+        } else {
+            ball.vy += gravity * 0.8;
+            ball.x += ball.vx;
+            ball.y += ball.vy;
+            ballAngle += ball.vx * 0.05;
+
+            if (ball.y + ball.r >= floorY) {
+                ball.y = floorY - ball.r;
+                ball.vy *= (-0.75 * roundField.bounceMult);
+                ball.vx *= roundField.friction;
+                if (Math.abs(ball.vy) > 3) createParticles(ball.x, floorY, '#ff9f1c', 6);
+            }
+            if (ball.x - ball.r < 0) { ball.x = ball.r; ball.vx *= -0.8; }
+            if (ball.x + ball.r > width) { ball.x = width - ball.r; ball.vx *= -0.8; }
+
+            players.forEach(p => {
+                if (Math.hypot(ball.x - p.x, ball.y - p.y) < ball.r + 36) {
+                    ball.owner = p;
+                }
+            });
+
+            hoops.forEach(h => {
+                const isLeft = h.x < width / 2;
+                const boardOffset = h.r * 0.72;
+                const boardX = isLeft ? h.x - boardOffset : h.x + boardOffset;
+                const boardTop = h.y - 55 * h.scale;
+                const boardBot = h.y + 15 * h.scale;
+
+                if (Math.abs(ball.x - boardX) < ball.r + 6 && ball.y > boardTop && ball.y < boardBot) {
+                    ball.vx *= -0.75;
+                    ball.x = boardX + (isLeft ? ball.r + 7 : -ball.r - 7);
+                }
+                // Попадание в кольцо (учитывает увеличенный радиус h.r)
+                if (Math.hypot(ball.x - h.x, ball.y - h.y) < h.r && ball.vy > 0) {
+                    createParticles(h.x, h.y, '#ffbe0b', 25);
+                    scorePoint(h.team);
+                }
+            });
+        }
+    }
+
+    // Логика БОКСА
+    if (currentGame === 'box') {
+        players.forEach((p, idx) => {
+            if (p.isAction) {
+                const opponent = players[idx === 0 ? 1 : 0];
+                const punchX = p.x + p.facing * roundModifier.armLen;
+                const punchY = p.y - 15;
+                const hitRadius = roundModifier.bigHead ? 50 : 36;
+
+                if (Math.hypot(punchX - opponent.x, punchY - (opponent.y - 25)) < hitRadius) {
+                    p.isAction = false;
+                    opponent.hp -= roundModifier.punchPower;
+                    opponent.vx = p.facing * 13;
+                    opponent.vy = -8;
+                    opponent.vAngle = p.facing * 0.32;
+                    createParticles(punchX, punchY, '#ffbe0b', 18);
+
+                    if (opponent.hp <= 0) {
+                        scorePoint(p.id);
+                    }
+                }
+            }
+        });
+    }
+
+    // Логика ФУТБОЛА
+    if (currentGame === 'soccer' && ball) {
+        ball.vy += gravity * 0.85;
+        ball.x += ball.vx;
+        ball.y += ball.vy;
+        ballAngle += ball.vx * 0.04;
+
+        if (ball.y + ball.r >= floorY) {
+            ball.y = floorY - ball.r;
+            ball.vy *= (-ball.bounce * roundField.bounceMult);
+            ball.vx *= (0.85 + roundField.friction * 0.14);
+        }
+        if (ball.y - ball.r < 0) {
+            ball.y = ball.r;
+            ball.vy *= -0.7;
+        }
+
+        goals.forEach(g => {
+            const crossbarX = g.x === 0 ? g.w : g.x;
+            const crossbarY = g.y;
+            const distTop = Math.hypot(ball.x - crossbarX, ball.y - crossbarY);
+            if (distTop < ball.r + 6) {
+                ball.vy = -Math.abs(ball.vy) - 4;
+                ball.vx *= -0.8;
+                createParticles(crossbarX, crossbarY, '#fff', 10);
+            }
+        });
+
+        players.forEach(p => {
+            const headR = roundModifier.bigHead ? 28 : 18;
+            const headX = p.x + Math.sin(p.angle) * 32;
+            const headY = p.y - Math.cos(p.angle) * 32;
+            const distHead = Math.hypot(ball.x - headX, ball.y - headY);
+            if (distHead < ball.r + headR) {
+                const angle = Math.atan2(ball.y - headY, ball.x - headX);
+                const speed = Math.hypot(ball.vx, ball.vy) * 0.8 + 8;
+                ball.vx = Math.cos(angle) * speed + p.vx * 0.5;
+                ball.vy = Math.sin(angle) * speed - 3;
+                createParticles(ball.x, ball.y, '#90e0ef', 8);
+            }
+
+            const distBody = Math.hypot(ball.x - p.x, ball.y - p.y);
+            if (distBody < ball.r + 24) {
+                const angle = Math.atan2(ball.y - p.y, ball.x - p.x);
+                ball.x = p.x + Math.cos(angle) * (ball.r + 25);
+                ball.y = p.y + Math.sin(angle) * (ball.r + 25);
+                ball.vx = Math.cos(angle) * 7 + p.vx;
+                ball.vy = Math.sin(angle) * 7 - 2;
+            }
+        });
+
+        goals.forEach(g => {
+            const inLeftGoal = (g.x === 0 && ball.x - ball.r < g.w - 10 && ball.y > g.y);
+            const inRightGoal = (g.x > 0 && ball.x + ball.r > g.x + 10 && ball.y > g.y);
+            if (inLeftGoal || inRightGoal) {
+                createParticles(ball.x, ball.y, '#4cc9f0', 28);
+                scorePoint(g.team);
+            }
+        });
+
+        if (ball.x - ball.r < 0) { ball.x = ball.r; ball.vx *= -0.8; }
+        if (ball.x + ball.r > width) { ball.x = width - ball.r; ball.vx *= -0.8; }
+    }
+}
+
+function scorePoint(winnerId) {
+    if (winnerId === 1) p1Score++;
+    else p2Score++;
+
+    updateScoreUI();
+
+    if (p1Score >= winScore || p2Score >= winScore) {
+        gameActive = false;
+        const winText = document.getElementById('winner-text');
+        winText.innerText = p1Score >= winScore ? '🏆 ПОБЕДИЛ ИГРОК 1!' : '🏆 ПОБЕДИЛ ИГРОК 2!';
+        document.getElementById('gameover-menu').classList.remove('hidden');
+    } else {
+        initRound();
+    }
+}
+
+function updateScoreUI() {
+    document.getElementById('p1-score').innerText = p1Score;
+    document.getElementById('p2-score').innerText = p2Score;
+}
+
+function drawBackground(floorY) {
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, floorY);
+    skyGrad.addColorStop(0, roundField.skyTop);
+    skyGrad.addColorStop(1, roundField.skyBot);
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, width, floorY);
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+    ctx.beginPath();
+    ctx.moveTo(width * 0.15, 0);
+    ctx.lineTo(width * 0.45, floorY);
+    ctx.lineTo(width * 0.02, floorY);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(width * 0.85, 0);
+    ctx.lineTo(width * 0.98, floorY);
+    ctx.lineTo(width * 0.55, floorY);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+    ctx.fillRect(0, floorY - 95, width, 95);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+    for (let x = 15; x < width; x += 28) {
+        ctx.beginPath();
+        ctx.arc(x, floorY - 75, 8, 0, Math.PI * 2);
+        ctx.arc(x + 12, floorY - 50, 8, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    if (roundField.id === 'ice') {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+        snowflakes.forEach(s => {
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx.fill();
+        });
+    }
+
+    const floorGrad = ctx.createLinearGradient(0, floorY, 0, height);
+    floorGrad.addColorStop(0, roundField.floorTop);
+    floorGrad.addColorStop(1, roundField.floorBot);
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(0, floorY, width, 65);
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+    ctx.fillRect(0, floorY, width, 4);
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+    ctx.fillRect(width / 2 - 2, floorY + 4, 4, 61);
+}
+
+function draw() {
+    ctx.clearRect(0, 0, width, height);
+    const floorY = height - 65;
+
+    drawBackground(floorY);
+
+    // Кольца (Баскетбол) — масштабируются пропорционально h.scale
+    if (currentGame === 'basket') {
+        hoops.forEach(h => {
+            const isLeft = h.x < width / 2;
+            const s = h.scale;
+            const rimHalfW = 22 * s;
+            const netDepth = 28 * s;
+            const boardOffset = h.r * 0.72;
+            const boardX = isLeft ? h.x - boardOffset - 10 : h.x + boardOffset;
+            const boardH = 70 * s;
+            const boardTop = h.y - 55 * s;
+
+            // Стойка кольца
+            ctx.fillStyle = '#4a4e69';
+            ctx.fillRect(isLeft ? boardX - 6 : boardX + 8, h.y - 20, 8, floorY - (h.y - 20));
+
+            // Щит с рамкой
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+            ctx.fillRect(boardX, boardTop, 10, boardH);
+            ctx.strokeStyle = '#e71d36';
+            ctx.lineWidth = 2.5;
+            ctx.strokeRect(boardX, boardTop, 10, boardH);
+
+            // Сетка кольца
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+            ctx.lineWidth = 2 * Math.sqrt(s);
+            ctx.beginPath();
+            ctx.moveTo(h.x - rimHalfW * 0.85, h.y);
+            ctx.lineTo(h.x - rimHalfW * 0.55, h.y + netDepth);
+            ctx.lineTo(h.x + rimHalfW * 0.55, h.y + netDepth);
+            ctx.lineTo(h.x + rimHalfW * 0.85, h.y);
+            ctx.moveTo(h.x - rimHalfW * 0.4, h.y);
+            ctx.lineTo(h.x + rimHalfW * 0.3, h.y + netDepth);
+            ctx.moveTo(h.x + rimHalfW * 0.4, h.y);
+            ctx.lineTo(h.x - rimHalfW * 0.3, h.y + netDepth);
+            ctx.stroke();
+
+            // Дужка кольца
+            ctx.strokeStyle = '#ff5400';
+            ctx.lineWidth = 6 * Math.sqrt(s);
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(h.x - rimHalfW, h.y);
+            ctx.lineTo(h.x + rimHalfW, h.y);
+            ctx.stroke();
+        });
+    }
+
+    // Ворота (Футбол)
+    if (currentGame === 'soccer') {
+        goals.forEach(g => {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+            ctx.fillRect(g.x, g.y, g.w, g.h);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+            ctx.lineWidth = 1.5;
+            for (let i = g.y; i < g.y + g.h; i += 14) {
+                ctx.beginPath();
+                ctx.moveTo(g.x, i);
+                ctx.lineTo(g.x + g.w, i);
+                ctx.stroke();
+            }
+            for (let j = g.x; j < g.x + g.w; j += 14) {
+                ctx.beginPath();
+                ctx.moveTo(j, g.y);
+                ctx.lineTo(j, g.y + g.h);
+                ctx.stroke();
+            }
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 7;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            if (g.x === 0) {
+                ctx.moveTo(0, g.y);
+                ctx.lineTo(g.w, g.y);
+            } else {
+                ctx.moveTo(width, g.y);
+                ctx.lineTo(g.x, g.y);
+            }
+            ctx.stroke();
+        });
+    }
+
+    // Игроки
+    players.forEach(p => {
+        const heightAboveFloor = Math.max(0, floorY - (p.y + 40));
+        const shadowScale = Math.max(0.3, 1 - heightAboveFloor / 350);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+        ctx.beginPath();
+        ctx.ellipse(p.x, floorY + 2, 24 * shadowScale, 6 * shadowScale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.angle);
+
+        if (currentGame === 'box') {
+            ctx.fillStyle = 'rgba(0,0,0,0.6)';
+            ctx.beginPath();
+            ctx.roundRect(-32, -78, 64, 10, 5);
+            ctx.fill();
+            ctx.fillStyle = p.hp > 30 ? '#2ec4b6' : '#ff4d6d';
+            const hpWidth = Math.max(0, (p.hp / (currentMode === 'onehit' ? 1 : 100)) * 60);
+            ctx.beginPath();
+            ctx.roundRect(-30, -76, hpWidth, 6, 3);
+            ctx.fill();
+        }
+
+        ctx.fillStyle = '#1b263b';
+        ctx.beginPath();
+        ctx.roundRect(-11, 20, 9, 20, 4);
+        ctx.fill();
+
+        ctx.save();
+        ctx.translate(4, 20);
+        ctx.rotate(p.legAngle * p.facing);
+        ctx.fillStyle = '#1b263b';
+        ctx.beginPath();
+        ctx.roundRect(-4, 0, 9, 18, 4);
+        ctx.fill();
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.roundRect(-4, 14, 14 * p.facing, 7, 3);
+        ctx.fill();
+        ctx.restore();
+
+        const bodyGrad = ctx.createLinearGradient(-16, -20, 16, 24);
+        bodyGrad.addColorStop(0, p.color);
+        bodyGrad.addColorStop(1, p.darkColor);
+        ctx.fillStyle = bodyGrad;
+        ctx.beginPath();
+        ctx.roundRect(-16, -22, 32, 46, 8);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        ctx.font = 'bold 16px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(p.id, 0, 6);
+
+        const headR = ((currentGame === 'box' || currentGame === 'soccer') && roundModifier.bigHead) ? 26 : 16;
+        const headGrad = ctx.createRadialGradient(-4, -36, 2, 0, -32, headR);
+        headGrad.addColorStop(0, '#ffe5d9');
+        headGrad.addColorStop(1, '#f4a261');
+        ctx.fillStyle = headGrad;
+        ctx.beginPath();
+        ctx.arc(0, -33, headR, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#111';
+        ctx.beginPath();
+        ctx.arc(p.facing * (headR * 0.45), -33, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-headR, -41, headR * 2, 6);
+
+        ctx.save();
+        ctx.translate(0, -10);
+        ctx.rotate(p.armAngle * p.facing);
+        ctx.strokeStyle = '#f4a261';
+        ctx.lineWidth = 10;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        const armLength = currentGame === 'soccer' ? 28 : roundModifier.armLen;
+        ctx.lineTo(p.facing * armLength, 0);
+        ctx.stroke();
+
+        if (currentGame === 'box') {
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.facing * roundModifier.armLen, 0, 15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+        ctx.restore();
+
+        ctx.restore();
+    });
+
+    // Мяч
+    if ((currentGame === 'basket' || currentGame === 'soccer') && ball) {
+        const ballHeight = Math.max(0, floorY - (ball.y + ball.r));
+        const bScale = Math.max(0.25, 1 - ballHeight / 400);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+        ctx.beginPath();
+        ctx.ellipse(ball.x, floorY + 2, ball.r * bScale, 5 * bScale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save();
+        ctx.translate(ball.x, ball.y);
+        ctx.rotate(ballAngle);
+
+        if (currentGame === 'basket') {
+            const bGrad = ctx.createRadialGradient(-ball.r * 0.3, -ball.r * 0.3, 2, 0, 0, ball.r);
+            bGrad.addColorStop(0, '#ff9f1c');
+            bGrad.addColorStop(1, '#c95600');
+            ctx.fillStyle = bGrad;
+            ctx.beginPath();
+            ctx.arc(0, 0, ball.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#2b1400';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(-ball.r, 0);
+            ctx.lineTo(ball.r, 0);
+            ctx.moveTo(0, -ball.r);
+            ctx.lineTo(0, ball.r);
+            ctx.stroke();
+        } else {
+            const sGrad = ctx.createRadialGradient(-ball.r * 0.3, -ball.r * 0.3, 2, 0, 0, ball.r);
+            sGrad.addColorStop(0, '#ffffff');
+            sGrad.addColorStop(1, '#ced4da');
+            ctx.fillStyle = sGrad;
+            ctx.beginPath();
+            ctx.arc(0, 0, ball.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#111';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+
+            ctx.fillStyle = '#1b263b';
+            ctx.beginPath();
+            ctx.arc(0, 0, ball.r * 0.38, 0, Math.PI * 2);
+            ctx.fill();
+            for (let a = 0; a < Math.PI * 2; a += Math.PI / 2.5) {
+                ctx.beginPath();
+                ctx.arc(Math.cos(a) * ball.r * 0.75, Math.sin(a) * ball.r * 0.75, ball.r * 0.25, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+        ctx.restore();
+    }
+
+    // Частицы эффектов
+    particles.forEach(pt => {
+        ctx.globalAlpha = pt.life;
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+        ctx.fill();
+    });
+    ctx.globalAlpha = 1.0;
+}
+</script>
+</body>
+</html>
