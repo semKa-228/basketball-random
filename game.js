@@ -740,108 +740,114 @@ function update() {
 
     // -------- ФУТБОЛ --------
     if (currentGame === 'soccer' && ball) {
+        // Ограничение максимальной скорости мяча, чтобы он не пролетал сквозь ворота и игроков
+        const maxSpeed = 22;
+        const currentSpeed = Math.hypot(ball.vx, ball.vy);
+        if (currentSpeed > maxSpeed) {
+            ball.vx = (ball.vx / currentSpeed) * maxSpeed;
+            ball.vy = (ball.vy / currentSpeed) * maxSpeed;
+        }
+
         ball.vy += gravity * 0.85;
         ball.x += ball.vx;
         ball.y += ball.vy;
         ball.rotation += ball.vx * 0.04;
 
+        // 1. Отскок от газона
         if (ball.y + ball.r >= floorY) {
             ball.y = floorY - ball.r;
             if (Math.abs(ball.vy) > 2.5) SFX.bounce();
             ball.vy *= -ball.bounce * fieldType.bounceMult;
+            // Защита от бесконечного мелкого подпрыгивания
+            if (Math.abs(ball.vy) < 1.2) ball.vy = 0;
             ball.vx *= (fieldType.id === 'ice' ? 0.985 : 0.93);
         }
 
-        const sampleGoal = goals[0];
-        if (ball.y + ball.r < sampleGoal.y - 130) {
-            triggerDrawRound('МЯЧ УЛЕТЕЛ В АУТ! НИЧЬЯ!');
+        // 2. Мягкий отскок от потолка (чтобы мяч не улетал за экран вверх)
+        if (ball.y - ball.r < 0) {
+            ball.y = ball.r;
+            ball.vy = Math.abs(ball.vy) * 0.6;
+        }
+
+        const leftGoal = goals.at(0);
+        const rightGoal = goals.at(1);
+
+        // 3. Проверка аута: мяч перелетел за боковую линию экрана ВЫШЕ перекладины ворот
+        const overLeftGoal = (ball.x + ball.r < 0) && (ball.y < leftGoal.y);
+        const overRightGoal = (ball.x - ball.r > width) && (ball.y < rightGoal.y);
+
+        if (overLeftGoal || overRightGoal) {
+            triggerDrawRound('ПЕРЕЛЁТ ЗА ВОРОТА! АУТ / НИЧЬЯ!');
             return;
         }
 
+        // 4. Столкновение с каркасом и крышей ворот
         goals.forEach(g => {
             const crossbarX = g.x === 0 ? g.w : g.x;
             const crossbarY = g.y;
-            if (Math.hypot(ball.x - crossbarX, ball.y - crossbarY) < ball.r + 7) {
-                ball.vy = -Math.abs(ball.vy) - 4;
-                ball.vx *= -0.8;
+
+            // Отскок от угловой штанги/перекладины
+            const distCrossbar = Math.hypot(ball.x - crossbarX, ball.y - crossbarY);
+            if (distCrossbar < ball.r + 7) {
+                const angle = Math.atan2(ball.y - crossbarY, ball.x - crossbarX);
+                ball.x = crossbarX + Math.cos(angle) * (ball.r + 8);
+                ball.y = crossbarY + Math.sin(angle) * (ball.r + 8);
+                const bounceSpeed = Math.max(6, Math.hypot(ball.vx, ball.vy) * 0.8);
+                ball.vx = Math.cos(angle) * bounceSpeed;
+                ball.vy = Math.sin(angle) * bounceSpeed;
                 SFX.bounce();
+            }
+
+            // Отскок от верхней крыши ворот (если мяч падает сверху на сетку)
+            if (ball.x + ball.r > g.x && ball.x - ball.r < g.x + g.w) {
+                if (ball.y + ball.r >= g.y && ball.y - ball.r < g.y && ball.vy > 0) {
+                    ball.y = g.y - ball.r;
+                    ball.vy = -Math.abs(ball.vy) * 0.75;
+                    SFX.bounce();
+                }
             }
         });
 
+        // 5. Столкновение мяча с игроками (головой и корпусом без застревания)
         players.forEach(p => {
             const headR = roundModifier.bigHead ? 28 : 18;
             const headX = p.x + Math.sin(p.angle) * 32;
             const headY = p.y - Math.cos(p.angle) * 32;
-            if (Math.hypot(ball.x - headX, ball.y - headY) < ball.r + headR) {
+            const distHead = Math.hypot(ball.x - headX, ball.y - headY);
+
+            if (distHead < ball.r + headR) {
                 const angle = Math.atan2(ball.y - headY, ball.x - headX);
-                const speed = Math.hypot(ball.vx, ball.vy) * 0.8 + 8;
-                ball.vx = Math.cos(angle) * speed + p.vx * 0.5;
+                // Выталкиваем мяч из головы
+                ball.x = headX + Math.cos(angle) * (ball.r + headR + 2);
+                ball.y = headY + Math.sin(angle) * (ball.r + headR + 2);
+                const speed = Math.min(18, Math.hypot(ball.vx, ball.vy) * 0.75 + 9);
+                ball.vx = Math.cos(angle) * speed + p.vx * 0.4;
                 ball.vy = Math.sin(angle) * speed - 3;
                 SFX.hit(false);
             }
 
-            if (Math.hypot(ball.x - p.x, ball.y - p.y) < ball.r + 24) {
+            const distBody = Math.hypot(ball.x - p.x, ball.y - p.y);
+            if (distBody < ball.r + 24) {
                 const angle = Math.atan2(ball.y - p.y, ball.x - p.x);
-                ball.x = p.x + Math.cos(angle) * (ball.r + 25);
-                ball.y = p.y + Math.sin(angle) * (ball.r + 25);
-                ball.vx = Math.cos(angle) * 7 + p.vx;
-                ball.vy = Math.sin(angle) * 7 - 2;
+                // Выталкиваем мяч из корпуса
+                ball.x = p.x + Math.cos(angle) * (ball.r + 26);
+                ball.y = p.y + Math.sin(angle) * (ball.r + 26);
+                ball.vx = Math.cos(angle) * 8 + p.vx * 0.5;
+                ball.vy = Math.sin(angle) * 8 - 2;
             }
         });
 
+        // 6. Проверка гола (мяч полностью или центром зашёл в створ ворот ниже перекладины)
         goals.forEach(g => {
-            const inLeftGoal = (g.x === 0 && ball.x - ball.r < g.w - 10 && ball.y > g.y);
-            const inRightGoal = (g.x > 0 && ball.x + ball.r > g.x + 10 && ball.y > g.y);
+            const inLeftGoal = (g.x === 0 && ball.x < g.w - ball.r * 0.3 && ball.y > g.y + 4);
+            const inRightGoal = (g.x > 0 && ball.x > g.x + ball.r * 0.3 && ball.y > g.y + 4);
             if (inLeftGoal || inRightGoal) {
                 spawnParticles(ball.x, ball.y, '#43aa8b', 25);
                 scorePoint(g.team);
             }
         });
-
-        if (ball.x - ball.r < 0) { ball.x = ball.r; ball.vx *= -0.8; }
-        if (ball.x + ball.r > width) { ball.x = width - ball.r; ball.vx *= -0.8; }
     }
-}
 
-function triggerDrawRound(reasonText) {
-    if (roundEnding) return;
-    roundEnding = true;
-    SFX.whistle(true);
-    showEventBanner(reasonText);
-    setTimeout(() => {
-        if (gameActive) initRound();
-    }, 1150);
-}
-
-function scorePoint(winnerId) {
-    if (roundEnding) return;
-    roundEnding = true;
-
-    if (winnerId === 1) p1Score++;
-    else p2Score++;
-
-    updateScoreUI();
-
-    if (p1Score >= winScore || p2Score >= winScore) {
-        SFX.win();
-        setTimeout(() => {
-            gameActive = false;
-            const winText = document.getElementById('winner-text');
-            winText.innerText = p1Score >= winScore ? '🏆 ПОБЕДИЛ ИГРОК 1!' : '🏆 ПОБЕДИЛ ИГРОК 2!';
-            document.getElementById('gameover-menu').classList.remove('hidden');
-        }, 700);
-    } else {
-        SFX.score();
-        setTimeout(() => {
-            if (gameActive) initRound();
-        }, 1050);
-    }
-}
-
-function updateScoreUI() {
-    document.getElementById('p1-score').innerText = p1Score;
-    document.getElementById('p2-score').innerText = p2Score;
-}
 
 // ================= ОТРИСОВКА ГРАФИКИ =================
 function draw() {
