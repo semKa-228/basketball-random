@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Random Arena: Баскетбол, Бокс и Футбол</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="game-container">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Сенсорные зоны управления -->
+    <div id="touch-zones" class="hidden">
+        <div class="touch-zone" id="zone-left">КАСАНИЕ: ВПЕРЁД | СВАЙП НАЗАД: ОТСКОК</div>
+        <div class="touch-zone" id="zone-right">КАСАНИЕ (Игрок 2)</div>
+    </div>
+
+    <!-- Игровой интерфейс (HUD) -->
+    <div id="hud" class="hidden">
+        <div class="score-box" id="p1-score">0</div>
+        <div class="hud-controls">
+            <button id="sound-btn" onclick="toggleSound()">🔊</button>
+            <button id="menu-btn" onclick="showMainMenu()">Меню</button>
+        </div>
+        <div class="score-box" id="p2-score">0</div>
+    </div>
+
+    <!-- Баннер случайных условий и уведомлений -->
+    <div id="modifier-banner" class="hidden"></div>
+    <div id="event-banner" class="hidden"></div>
+
+    <!-- Главное меню -->
+    <div id="main-menu" class="screen">
+        <h1>RANDOM ARENA</h1>
+        <h2>Выбери дисциплину</h2>
+        <div class="btn-group">
+            <button onclick="selectGame('basket')">🏀 БАСКЕТБОЛ РАНДОМ</button>
+            <button class="red" onclick="selectGame('box')">🥊 БОКС РАНДОМ</button>
+            <button class="green" onclick="selectGame('soccer')">⚽ ФУТБОЛ РАНДОМ</button>
+        </div>
+    </div>
+
+    <!-- Меню выбора режимов -->
+    <div id="mode-menu" class="screen hidden">
+        <h1 id="selected-game-title">РЕЖИМЫ</h1>
+        <div class="btn-group" id="mode-buttons"></div>
+        <button class="gray" onclick="showMainMenu()">Назад</button>
+    </div>
+
+    <!-- Экран окончания матча -->
+    <div id="gameover-menu" class="screen hidden">
+        <h1 id="winner-text">ПОБЕДА!</h1>
+        <div class="btn-group">
+            <button onclick="restartMatch()">Играть снова</button>
+            <button class="gray" onclick="showMainMenu()">В главное меню</button>
+        </div>
+    </div>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>

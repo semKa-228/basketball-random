@@ -1,0 +1,219 @@
+* {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background-color: #121220;
+    color: #fff;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    overflow: hidden;
+    touch-action: none;
+}
+
+#game-container {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.screen {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(16, 18, 30, 0.92);
+    backdrop-filter: blur(4px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    padding: 20px;
+    text-align: center;
+}
+
+.hidden {
+    display: none !important;
+}
+
+h1 {
+    font-size: 2.4rem;
+    margin-bottom: 10px;
+    color: #ff9f1c;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    text-shadow: 0 4px 12px rgba(255, 159, 28, 0.5);
+}
+
+h2 {
+    font-size: 1.25rem;
+    margin-bottom: 22px;
+    color: #cbf3f0;
+}
+
+.btn-group {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+    max-width: 340px;
+}
+
+button {
+    padding: 15px 22px;
+    font-size: 1.15rem;
+    font-weight: bold;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: transform 0.1s;
+    color: #fff;
+    background: #ff9f1c;
+    box-shadow: 0 5px 0 #c97300;
+}
+
+button:active {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 #c97300;
+}
+
+button.blue {
+    background: #2ec4b6;
+    box-shadow: 0 5px 0 #1b8a80;
+}
+button.blue:active {
+    box-shadow: 0 1px 0 #1b8a80;
+}
+
+button.red {
+    background: #e71d36;
+    box-shadow: 0 5px 0 #a30f21;
+}
+button.red:active {
+    box-shadow: 0 1px 0 #a30f21;
+}
+
+button.green {
+    background: #43aa8b;
+    box-shadow: 0 5px 0 #27735c;
+}
+button.green:active {
+    box-shadow: 0 1px 0 #27735c;
+}
+
+button.gray {
+    background: #5c677d;
+    box-shadow: 0 5px 0 #33415c;
+    margin-top: 8px;
+}
+
+#hud {
+    position: absolute;
+    top: 15px;
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 25px;
+    z-index: 5;
+    pointer-events: none;
+}
+
+.hud-controls {
+    display: flex;
+    gap: 10px;
+    pointer-events: auto;
+}
+
+.score-box {
+    font-size: 2.1rem;
+    font-weight: bold;
+    background: rgba(0, 0, 0, 0.55);
+    padding: 6px 22px;
+    border-radius: 12px;
+    border: 2px solid rgba(255, 255, 255, 0.15);
+}
+
+#p1-score { color: #2ec4b6; }
+#p2-score { color: #e71d36; }
+
+#menu-btn, #sound-btn {
+    padding: 8px 15px;
+    font-size: 1rem;
+    background: rgba(255, 255, 255, 0.18);
+    box-shadow: none;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+#modifier-banner {
+    position: absolute;
+    top: 72px;
+    width: 100%;
+    text-align: center;
+    font-size: 1.15rem;
+    font-weight: bold;
+    color: #ffbf69;
+    text-shadow: 0 2px 6px #000;
+    z-index: 5;
+    pointer-events: none;
+    padding: 0 10px;
+}
+
+#event-banner {
+    position: absolute;
+    top: 38%;
+    width: 100%;
+    text-align: center;
+    font-size: 2.3rem;
+    font-weight: 900;
+    color: #fff;
+    text-transform: uppercase;
+    text-shadow: 0 4px 15px rgba(0, 0, 0, 0.9);
+    z-index: 6;
+    pointer-events: none;
+    animation: popIn 0.25s ease-out;
+}
+
+@keyframes popIn {
+    0% { transform: scale(0.5); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+#touch-zones {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    z-index: 2;
+}
+
+.touch-zone {
+    flex: 1;
+    height: 100%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 16px;
+    font-size: 0.9rem;
+    color: rgba(255, 255, 255, 0.35);
+    text-align: center;
+    padding-left: 10px;
+    padding-right: 10px;
+}
