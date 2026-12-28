@@ -759,9 +759,8 @@ function update() {
         });
     }
 
-    // -------- ФУТБОЛ --------
+       // -------- ФУТБОЛ --------
     if (currentGame === 'soccer' && ball) {
-        // Ограничение максимальной скорости мяча, чтобы он не пролетал сквозь ворота и игроков
         const maxSpeed = 22;
         const currentSpeed = Math.hypot(ball.vx, ball.vy);
         if (currentSpeed > maxSpeed) {
@@ -774,26 +773,24 @@ function update() {
         ball.y += ball.vy;
         ball.rotation += ball.vx * 0.04;
 
-        // 1. Отскок от газона
+        // Отскок от газона
         if (ball.y + ball.r >= floorY) {
             ball.y = floorY - ball.r;
             if (Math.abs(ball.vy) > 2.5) SFX.bounce();
             ball.vy *= -ball.bounce * fieldType.bounceMult;
-            // Защита от бесконечного мелкого подпрыгивания
             if (Math.abs(ball.vy) < 1.2) ball.vy = 0;
             ball.vx *= (fieldType.id === 'ice' ? 0.985 : 0.93);
         }
 
-        // 2. Мягкий отскок от потолка (чтобы мяч не улетал за экран вверх)
+        // Отскок от верхней границы экрана
         if (ball.y - ball.r < 0) {
             ball.y = ball.r;
             ball.vy = Math.abs(ball.vy) * 0.6;
         }
 
+        // Проверка аута при перелёте за боковую границу выше ворот
         const leftGoal = goals.at(0);
         const rightGoal = goals.at(1);
-
-        // 3. Проверка аута: мяч перелетел за боковую линию экрана ВЫШЕ перекладины ворот
         const overLeftGoal = (ball.x + ball.r < 0) && (ball.y < leftGoal.y);
         const overRightGoal = (ball.x - ball.r > width) && (ball.y < rightGoal.y);
 
@@ -802,12 +799,11 @@ function update() {
             return;
         }
 
-        // 4. Столкновение с каркасом и крышей ворот
+        // Столкновение с каркасом и крышей ворот
         goals.forEach(g => {
             const crossbarX = g.x === 0 ? g.w : g.x;
             const crossbarY = g.y;
 
-            // Отскок от угловой штанги/перекладины
             const distCrossbar = Math.hypot(ball.x - crossbarX, ball.y - crossbarY);
             if (distCrossbar < ball.r + 7) {
                 const angle = Math.atan2(ball.y - crossbarY, ball.x - crossbarX);
@@ -819,7 +815,6 @@ function update() {
                 SFX.bounce();
             }
 
-            // Отскок от верхней крыши ворот (если мяч падает сверху на сетку)
             if (ball.x + ball.r > g.x && ball.x - ball.r < g.x + g.w) {
                 if (ball.y + ball.r >= g.y && ball.y - ball.r < g.y && ball.vy > 0) {
                     ball.y = g.y - ball.r;
@@ -829,7 +824,7 @@ function update() {
             }
         });
 
-        // 5. Столкновение мяча с игроками (головой и корпусом без застревания)
+        // Столкновение мяча с игроками без застревания
         players.forEach(p => {
             const headR = roundModifier.bigHead ? 28 : 18;
             const headX = p.x + Math.sin(p.angle) * 32;
@@ -838,7 +833,6 @@ function update() {
 
             if (distHead < ball.r + headR) {
                 const angle = Math.atan2(ball.y - headY, ball.x - headX);
-                // Выталкиваем мяч из головы
                 ball.x = headX + Math.cos(angle) * (ball.r + headR + 2);
                 ball.y = headY + Math.sin(angle) * (ball.r + headR + 2);
                 const speed = Math.min(18, Math.hypot(ball.vx, ball.vy) * 0.75 + 9);
@@ -850,7 +844,6 @@ function update() {
             const distBody = Math.hypot(ball.x - p.x, ball.y - p.y);
             if (distBody < ball.r + 24) {
                 const angle = Math.atan2(ball.y - p.y, ball.x - p.x);
-                // Выталкиваем мяч из корпуса
                 ball.x = p.x + Math.cos(angle) * (ball.r + 26);
                 ball.y = p.y + Math.sin(angle) * (ball.r + 26);
                 ball.vx = Math.cos(angle) * 8 + p.vx * 0.5;
@@ -858,7 +851,7 @@ function update() {
             }
         });
 
-        // 6. Проверка гола (мяч полностью или центром зашёл в створ ворот ниже перекладины)
+        // Проверка гола
         goals.forEach(g => {
             const inLeftGoal = (g.x === 0 && ball.x < g.w - ball.r * 0.3 && ball.y > g.y + 4);
             const inRightGoal = (g.x > 0 && ball.x > g.x + ball.r * 0.3 && ball.y > g.y + 4);
