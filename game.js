@@ -599,55 +599,104 @@ function update() {
     if (currentGame === 'basket' && ball) {
         if (ball.owner) {
             const p = ball.owner;
-            const handX = p.x + Math.cos(p.angle - Math.PI/2 + p.armAngle * p.facing) * roundModifier.armLen;
-            const handY = p.y - 10 + Math.sin(p.angle - Math.PI/2 + p.armAngle * p.facing) * roundModifier.armLen;
+            const handX = p.x + Math.cos(p.angle - Math.PI / 2 + p.armAngle * p.facing) * roundModifier.armLen;
+            const handY = p.y - 10 + Math.sin(p.angle - Math.PI / 2 + p.armAngle * p.facing) * roundModifier.armLen;
             ball.x = handX;
             ball.y = handY;
             ball.vx = 0;
             ball.vy = 0;
         } else {
+            // Ограничение максимальной скорости, чтобы мяч не пролетал сквозь щит
+            const maxSpeed = 22;
+            const currentSpeed = Math.hypot(ball.vx, ball.vy);
+            if (currentSpeed > maxSpeed) {
+                ball.vx = (ball.vx / currentSpeed) * maxSpeed;
+                ball.vy = (ball.vy / currentSpeed) * maxSpeed;
+            }
+
             ball.vy += gravity * 0.8;
             ball.x += ball.vx;
             ball.y += ball.vy;
             ball.rotation += ball.vx * 0.04;
 
+            // Отскок от пола
             if (ball.y + ball.r >= floorY) {
                 ball.y = floorY - ball.r;
                 if (Math.abs(ball.vy) > 2.5) SFX.bounce();
                 ball.vy *= -0.78 * fieldType.bounceMult;
+                if (Math.abs(ball.vy) < 1.2) ball.vy = 0;
                 ball.vx *= fieldType.friction;
             }
 
-            const sampleHoop = hoops[0];
-            if (ball.y + ball.r < sampleHoop.boardTop - 15) {
-                triggerDrawRound('МЯЧ ВЫШЕ ЩИТКА! НИЧЬЯ!');
+            // Проверка аута: только если мяч реально перелетел за лицевую линию щита выше его верхнего края
+            const leftHoop = hoops.at(0);
+            const rightHoop = hoops.at(1);
+            const overLeftBoard = (ball.x < leftHoop.boardX) && (ball.y + ball.r < leftHoop.boardTop);
+            const overRightBoard = (ball.x > rightHoop.boardX + 10) && (ball.y + ball.r < rightHoop.boardTop);
+
+            if (overLeftBoard || overRightBoard) {
+                triggerDrawRound('ПЕРЕЛЁТ ЗА ЩИТ! АУТ / НИЧЬЯ!');
                 return;
             }
 
+            // Столкновение со щитом и передней дужкой кольца
             hoops.forEach(h => {
-                if (ball.y > h.boardTop && ball.y < h.boardTop + h.boardH) {
-                    if (h.team === 2 && ball.x - ball.r < h.boardX + 10) {
-                        ball.x = h.boardX + 10 + ball.r;
-                        ball.vx = Math.abs(ball.vx) * 0.7;
-                        SFX.bounce();
-                    }
-                    if (h.team === 1 && ball.x + ball.r > h.boardX) {
-                        ball.x = h.boardX - ball.r;
-                        ball.vx = -Math.abs(ball.vx) * 0.7;
+                // 1. Отскок от верхнего торца щита
+                if (ball.x + ball.r > h.boardX && ball.x - ball.r < h.boardX + 10) {
+                    if (ball.y + ball.r >= h.boardTop && ball.y - ball.r < h.boardTop && ball.vy > 0) {
+                        ball.y = h.boardTop - ball.r;
+                        ball.vy = -Math.abs(ball.vy) * 0.7;
                         SFX.bounce();
                     }
                 }
+
+                // 2. Отскок от лицевой поверхности щита
+                if (ball.y + ball.r > h.boardTop && ball.y - ball.r < h.boardTop + h.boardH) {
+                    if (h.team === 2 && ball.x - ball.r < h.boardX + 10 && ball.x > h.boardX) {
+                        ball.x = h.boardX + 10 + ball.r;
+                        ball.vx = Math.abs(ball.vx) * 0.72;
+                        SFX.bounce();
+                    }
+                    if (h.team === 1 && ball.x + ball.r > h.boardX && ball.x < h.boardX + 10) {
+                        ball.x = h.boardX - ball.r;
+                        ball.vx = -Math.abs(ball.vx) * 0.72;
+                        SFX.bounce();
+                    }
+                }
+
+                // 3. Отскок от переднего края дужки кольца (чтобы мяч не зависал на ободе)
+                const rimEdgeX = h.team === 2 ? (h.x + h.r) : (h.x - h.r);
+                const rimEdgeY = h.y;
+                const distRim = Math.hypot(ball.x - rimEdgeX, ball.y - rimEdgeY);
+                if (distRim < ball.r + 5) {
+                    const angle = Math.atan2(ball.y - rimEdgeY, ball.x - rimEdgeX);
+                    ball.x = rimEdgeX + Math.cos(angle) * (ball.r + 6);
+                    ball.y = rimEdgeY + Math.sin(angle) * (ball.r + 6);
+                    const bounceSpeed = Math.max(5, Math.hypot(ball.vx, ball.vy) * 0.75);
+                    ball.vx = Math.cos(angle) * bounceSpeed;
+                    ball.vy = Math.sin(angle) * bounceSpeed;
+                    SFX.bounce();
+                }
             });
 
-            if (ball.x - ball.r < 0) { ball.x = ball.r; ball.vx *= -0.8; }
-            if (ball.x + ball.r > width) { ball.x = width - ball.r; ball.vx *= -0.8; }
+            // Отскок от боковых стен ниже щита
+            if (ball.x - ball.r < 0) {
+                ball.x = ball.r;
+                ball.vx = Math.abs(ball.vx) * 0.8;
+            }
+            if (ball.x + ball.r > width) {
+                ball.x = width - ball.r;
+                ball.vx = -Math.abs(ball.vx) * 0.8;
+            }
 
+            // Подбор мяча игроками
             players.forEach(p => {
                 if (Math.hypot(ball.x - p.x, ball.y - p.y) < ball.r + 34) {
                     ball.owner = p;
                 }
             });
 
+            // Проверка попадания в кольцо сверху вниз
             hoops.forEach(h => {
                 const dist = Math.hypot(ball.x - h.x, ball.y - h.y);
                 if (dist < h.r * 0.85 && ball.vy > 0) {
@@ -657,6 +706,7 @@ function update() {
             });
         }
     }
+
 
     // -------- БОКС --------
     if (currentGame === 'box') {
